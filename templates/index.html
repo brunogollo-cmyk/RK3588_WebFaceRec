@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reconhecimento Facial - Orange Pi 5</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#1a1a2e;color:#eee;text-align:center}
+h1{background:#16213e;padding:15px;color:#e94560}
+.video-container{margin:10px auto;max-width:640px}
+.video-container img{width:100%;border:2px solid #e94560;border-radius:8px}
+.stream-selector{display:flex;gap:8px;justify-content:center;margin:10px auto;flex-wrap:wrap;max-width:640px}
+.stream-btn{padding:6px 14px;border-radius:20px;border:1px solid #555;background:transparent;color:#aaa;cursor:pointer;font-size:12px;transition:all 0.2s}
+.stream-btn:hover{border-color:#e94560;color:#eee}
+.stream-btn.active{border-color:#4CAF50;color:#4CAF50;background:rgba(76,175,80,0.1)}
+.stream-custom{display:flex;gap:6px;align-items:center}
+.stream-custom input{background:#16213e;border:1px solid #555;color:#eee;padding:5px 10px;border-radius:20px;font-size:12px;width:180px}
+.stream-custom button{padding:5px 12px;border-radius:20px;font-size:11px;background:#e94560;color:#fff;border:none;cursor:pointer}
+.controls{margin:15px}
+input{padding:10px;font-size:16px;border-radius:5px;border:none;width:200px}
+button{padding:10px 20px;font-size:16px;border:none;border-radius:5px;cursor:pointer;background:#e94560;color:#fff;margin:5px}
+button:hover{opacity:0.8}
+.faces-list{max-width:500px;margin:20px auto;text-align:left}
+.face-item{background:#16213e;padding:10px;margin:5px;border-radius:5px;display:flex;justify-content:space-between;align-items:center}
+.delete-btn{background:#c0392b;padding:5px 10px}
+.status{font-size:14px;color:#aaa;margin:10px}
+.log-container{max-width:640px;margin:15px auto;text-align:left;max-height:300px;overflow-y:auto}
+.log-container h3{color:#e94560;margin-bottom:5px}
+.log-entry{background:#16213e;padding:8px 12px;margin:3px 0;border-radius:5px;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}
+.log-entry .name{color:#4eff4e;font-weight:bold}
+.log-entry .time{color:#aaa}
+.log-entry .sim{color:#ffaa00}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:1000;justify-content:center;align-items:center}
+.modal-overlay.active{display:flex}
+.modal-box{background:#16213e;padding:25px;border-radius:12px;text-align:center;max-width:400px}
+.modal-box img{max-width:250px;max-height:250px;border-radius:8px;margin:10px}
+.modal-box input{padding:10px;font-size:16px;border-radius:5px;border:none;width:200px;margin:8px}
+.modal-box button{padding:10px 22px;margin:5px;border:none;border-radius:5px;cursor:pointer;font-size:14px;font-weight:bold}
+.btn-ok{background:#4CAF50;color:#fff}
+.btn-no{background:#c0392b;color:#fff}
+.archive-link{display:block;text-align:center;margin:10px;color:#e94560;font-size:15px}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+.badge.on{background:rgba(16,185,129,0.2);color:#10b981}
+.badge.off{background:rgba(239,68,68,0.2);color:#ef4444}
+.toggles{display:flex;gap:16px;justify-content:center;align-items:center;margin:10px auto;flex-wrap:wrap;max-width:640px}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#ccc}
+.toggle input{width:16px;height:16px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Reconhecimento Facial - Orange Pi 5</h1>
+<div class="status">FPS: <span id="fps">--</span> | Rostos: <span id="facesCount">0</span></div>
+<div class="stream-selector" id="streamSelector">
+<button class="stream-btn active" data-url="" data-type="local">Camera USB</button>
+<button class="stream-btn" data-url="http://192.168.0.38:8080/stream" data-type="mjpeg">Pi Zero 2W</button>
+<span class="stream-custom">
+<input id="customUrl" placeholder="URL personalizada..." value="http://192.168.0.38:8080/stream">
+<button onclick="selectCustomStream()">Ir</button>
+</span>
+</div>
+<div class="toggles">
+<label class="toggle"><input type="checkbox" id="togSkipDetect" onchange="toggleSkipDetect(this.checked)">So Reconhecer <span id="skipBadge" class="badge off">OFF</span></label>
+</div>
+<div class="video-container">
+    <img id="video" src="/video" alt="Camera feed">
+</div>
+<div class="controls">
+    <input id="nameInput" type="text" placeholder="Nome para cadastro...">
+    <button onclick="register()">Cadastrar</button>
+    <button onclick="loadFaces()">Listar</button>
+    <button onclick="rerunRecognition()" style="background:#2196F3">Rodar Reconhecimento</button>
+</div>
+<a href="/archive" class="archive-link">Ver Arquivo Completo de Deteccoes</a>
+<a href="/manage" class="archive-link">Gerenciar Rostos Cadastrados</a>
+<div id="facesList" class="faces-list"></div>
+<div class="log-container">
+    <h3>Log de Reconhecimentos</h3>
+    <div id="logList"><p style="color:#aaa">Aguardando...</p></div>
+</div>
+<div class="log-container">
+    <h3>Log de Deteccoes (futuro reconhecimento)</h3>
+    <div id="detectionList"><p style="color:#aaa">Aguardando...</p></div>
+</div>
+<div class="modal-overlay" id="zoomModal">
+<div class="modal-box">
+<h3>Confirmar Reconhecimento</h3>
+<img id="zoomImg" src="" alt="Face zoom">
+<p style="color:#aaa;font-size:12px">Verifique se eh a pessoa correta antes de nomear</p>
+<input id="zoomName" type="text" placeholder="Nome da pessoa...">
+<div>
+<button class="btn-ok" onclick="confirmZoomRecognition()">Confirmar</button>
+<button class="btn-no" onclick="closeZoomModal()">Cancelar</button>
+</div>
+</div>
+</div>
+<script>
+var lastTime = 0, frameCount = 0, currentStreamUrl = "", useExternal = false;
+function refreshVideo(){ document.getElementById('video').src = '/video?' + Date.now(); frameCount++; var n=Date.now(); if(n-lastTime>=1000){ document.getElementById('fps').textContent=(frameCount/((n-lastTime)/1000)).toFixed(1); lastTime=n; frameCount=0; } }
+setInterval(refreshVideo, 200);
+function selectStream(btn,url,type){ document.querySelectorAll('.stream-btn').forEach(b=>b.classList.remove('active')); if(btn) btn.classList.add('active'); useExternal=type!=='local'; currentStreamUrl=useExternal?url:''; applyStreamConfig(); }
+function selectCustomStream(){ var url=document.getElementById('customUrl').value.trim(); if(!url) return; document.querySelectorAll('.stream-btn').forEach(b=>b.classList.remove('active')); useExternal=true; currentStreamUrl=url; applyStreamConfig(); }
+function applyStreamConfig(){ fetch('/api/stream/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({use_external:useExternal,url:currentStreamUrl})}).then(r=>r.json()).then(d=>console.log('Stream:',d)).catch(()=>{}); }
+function toggleSkipDetect(enabled){ fetch('/api/stream/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({skip_detection:enabled})}); var b=document.getElementById('skipBadge'); if(b){b.textContent=enabled?'ON':'OFF';b.className='badge '+(enabled?'on':'off');} }
+function register(){ var n=document.getElementById('nameInput').value.trim(); if(!n) return alert('Digite um nome!'); fetch('/api/register',{method:'POST',body:JSON.stringify({name:n})}).then(r=>r.json()).then(d=>alert(d.message)); }
+function loadFaces(){ fetch('/api/faces').then(r=>r.json()).then(f=>{ var h='<h3>Rostos cadastrados:</h3>'; f.forEach(x=>{h+='<div class="face-item"><span>'+x.name+' ('+x.created+')</span><button class="delete-btn" onclick="del('+x.id+')">X</button></div>';}); if(f.length===0) h+='<p>Nenhum rosto cadastrado.</p>'; document.getElementById('facesList').innerHTML=h; }); }
+function del(id){ if(!confirm('Remover ID '+id+'?')) return; fetch('/api/delete',{method:'POST',body:JSON.stringify({id:id})}).then(r=>r.json()).then(d=>{alert(d.message);loadFaces();}); }
+function loadLog(){ fetch('/api/log').then(r=>r.json()).then(log=>{var h='';log.reverse().forEach(e=>{h+='<div class="log-entry"><span class="name">'+e.name+'</span><span class="sim">'+e.sim+'%</span><span class="time">'+e.time+'</span></div>';});if(log.length===0)h='<p style="color:#aaa">Nenhum reconhecimento ainda.</p>';document.getElementById('logList').innerHTML=h;});fetch('/api/status').then(r=>r.json()).then(s=>{document.getElementById('facesCount').textContent=s.faces_detected;}); }
+function loadDetections(){fetch('/api/detections').then(r=>r.json()).then(d=>{var h='';d.reverse().slice(0,20).forEach(e=>{var l=e.best_match!='Desconhecido'?'<span class="name">'+e.best_match+'</span>':'<span style="color:#ffaa00">Desconhecido</span>';var b='';if(e.best_match=='Desconhecido')b+='<button onclick="recognizeDet('+e.id+',this)" style="background:#4CAF50;padding:3px 8px;font-size:11px">Reconhecer</button>';b+='<button onclick="removeDet('+e.id+')" style="background:#c0392b;padding:3px 6px;font-size:11px;margin-left:3px">X</button>';h+='<div class="log-entry" id="det-'+e.id+'"><img src="data:image/jpeg;base64,'+e.thumb+'" style="width:32px;height:32px;border-radius:4px;margin-right:8px">'+l+'<span class="sim">'+e.sim+'%</span><span class="time">'+e.time+'</span>'+b+'</div>';});if(d.length===0)h='<p style="color:#aaa">Nenhuma deteccao ainda.</p>';document.getElementById('detectionList').innerHTML=h;}); }
+var currentRecognizeId=null;
+function recognizeDet(id,btn){ currentRecognizeId=id; var e=document.getElementById('det-'+id); var i=e?e.querySelector('img'):null; document.getElementById('zoomImg').src=i?i.src:''; document.getElementById('zoomName').value=''; document.getElementById('zoomModal').classList.add('active'); }
+function closeZoomModal(){ document.getElementById('zoomModal').classList.remove('active'); currentRecognizeId=null; }
+function confirmZoomRecognition(){ var n=document.getElementById('zoomName').value.trim(); if(!n) return alert('Digite um nome!'); fetch('/api/recognize',{method:'POST',body:JSON.stringify({id:currentRecognizeId,name:n})}).then(r=>r.json()).then(d=>{alert(d.message);closeZoomModal();loadDetections();loadLog();}); }
+function removeDet(id){ if(!confirm('Remover esta deteccao?')) return; fetch('/api/detections/delete',{method:'POST',body:JSON.stringify({id:id})}).then(r=>r.json()).then(d=>{loadDetections();}); }
+function rerunRecognition(){ var btn=event.target; btn.disabled=true; btn.textContent='Escaneando...'; fetch('/api/rerun-recognition',{method:'POST'}).then(r=>r.json()).then(d=>{alert(d.message+' (Total: '+d.total+' deteccoes)');btn.disabled=false;btn.textContent='Rodar Reconhecimento';loadDetections();loadLog();}); }
+document.querySelectorAll('.stream-btn').forEach(b=>{b.addEventListener('click',function(){selectStream(this,this.dataset.url,this.dataset.type);});});
+setInterval(function(){loadLog();loadDetections();},1000);
+loadLog();loadDetections();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><title>Archive - Smart Vision</title>
+<style>:root{--bg:#09090b;--card:#18181b;--border:#27272a;--text:#f4f4f5;--text-muted:#a1a1aa;--primary:#6366f1;--success:#10b981;--warning:#f59e0b;--lpr:#f59e0b}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:20px}
+header{max-width:900px;margin:0 auto 16px;border-bottom:1px solid var(--border);padding-bottom:12px;display:flex;justify-content:space-between}
+h1{font-size:18px}a{color:var(--primary);text-decoration:none;font-size:13px}
+.tabs{display:flex;gap:8px;max-width:900px;margin:0 auto 16px}.tabs button{padding:8px 16px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);border-radius:6px;cursor:pointer;font-size:13px}
+.tabs button.active{background:var(--primary);color:#fff}
+.list{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;align-items:center;gap:10px;font-size:13px}
+.card img{width:48px;height:48px;border-radius:6px;object-fit:cover}
+.plate-text{font-family:monospace;font-weight:700;font-size:16px;color:var(--lpr);letter-spacing:2px}
+.info{flex:1}.name{font-weight:600}.name.nk{color:var(--success)}.name.nu{color:var(--warning)}
+button{background:var(--primary);color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+.btn-lpr{background:var(--lpr);color:#000}.pagination{display:flex;gap:6px;justify-content:center;margin-top:12px}
+</style></head><body><header><a href="/">← Back</a><h1>📁 Archive</h1></header>
+<div class="tabs"><button class="active" onclick="lt('faces')">👤 Faces</button><button onclick="lt('plates')">🚗 Plates</button></div>
+<div class="list" id="list">Loading...</div><div class="pagination" id="pages"></div>
+<script>
+var tab='faces',pg=1;
+function lt(t){tab=t;pg=1;document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('active',(i==0&&t=='faces')||(i==1&&t=='plates')));load()}
+function load(){
+ if(tab=='faces'){fetch('/api/detections/all?page='+pg+'&type=all').then(r=>r.json()).then(d=>{
+  var h='';d.detections.forEach(e=>{h+='<div class="card">'+(e.thumb?'<img src="data:image/jpeg;base64,'+e.thumb+'">':'')+'<div class="info"><div class="name '+(e.name!='Desconhecido'?'nk':'nu')+'">'+(e.name!='Desconhecido'?'🟢 ':'❓ ')+e.name+'</div><div>'+e.time+' | '+e.sim+'%</div></div></div>'});document.getElementById('list').innerHTML=h||'No data';
+  var p='';for(var i=1;i<=d.pages;i++)p+='<button '+(i==pg?'class="active"':'')+' onclick="pg='+i+';load()">'+i+'</button>';document.getElementById('pages').innerHTML=p})}
+ else{fetch('/api/plates/history').then(r=>r.json()).then(d=>{
+  var h='';d.forEach(p=>{h+='<div class="card"><div class="info"><div class="plate-text">'+p.plate+'</div><div>'+p.time+' | '+p.vehicle+' | '+p.score+'%</div><div style="font-size:11px;color:var(--text-muted)">'+(p.marca||'')+' '+(p.modelo||'')+' | '+(p.dono||'')+' | '+(p.cor||'')+'</div></div></div>'});document.getElementById('list').innerHTML=h||'No plates';
+  document.getElementById('pages').innerHTML=''})}
+}
+load();</script></body></html>

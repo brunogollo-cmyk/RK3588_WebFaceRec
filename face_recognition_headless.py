@@ -166,6 +166,10 @@ class FaceHandler(BaseHTTPRequestHandler):
             with lock:
                 dets = list(detection_log)
             self.serve_json(dets)
+        elif path == '/api/detections/all':
+            self.serve_detections_page()
+        elif path == '/archive':
+            self.serve_archive()
         else:
             self.send_response(404)
             self.end_headers()
@@ -251,10 +255,7 @@ class FaceHandler(BaseHTTPRequestHandler):
                 self.serve_json({"success": True, "message": "Deteccao removida"})
             else:
                 self.serve_json({"success": False, "message": "ID invalido"})
-        elif path == '/archive':
-            self.serve_archive()
-        elif path == '/api/detections/all':
-            self.serve_detections_page()
+
         elif path == '/api/detections/undo':
             content_len = int(self.headers.get('Content-Length', 0))
             data = json.loads(self.rfile.read(content_len))
@@ -555,7 +556,8 @@ loadDetections();
         self.wfile.write(html.encode())
 
     def serve_detections_page(self):
-        query = urlparse(self.path).query
+        parsed = urlparse(self.path)
+        query = parsed.query
         params = {}
         for p in query.split('&'):
             if '=' in p:

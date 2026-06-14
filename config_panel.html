@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Vision - Painel de Configuração</title>
+<style>
+:root{--bg:#09090b;--card:#18181b;--border:#27272a;--text:#f4f4f5;--text-muted:#a1a1aa;--primary:#6366f1;--success:#10b981;--warning:#f59e0b;--danger:#ef4444;--info:#3b82f6}
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:16px;max-width:1200px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+h1{font-size:20px;display:flex;align-items:center;gap:8px}
+h1 small{font-size:12px;color:var(--text-muted);font-weight:400}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav a{padding:6px 12px;border-radius:6px;font-size:13px;text-decoration:none;border:1px solid var(--border);color:var(--text-muted);transition:all .2s}
+.nav a:hover,.nav a.active{color:var(--text);border-color:var(--primary)}
+.nav a.on{background:rgba(16,185,129,0.1);border-color:var(--success);color:var(--success)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:768px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px}
+.card h2{font-size:13px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card.full{grid-column:1/-1}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.stat{background:rgba(99,102,241,0.08);padding:8px 12px;border-radius:8px;min-width:90px;flex:1}
+.stat .val{font-size:18px;font-weight:700;color:var(--primary)}
+.stat .lbl{font-size:10px;color:var(--text-muted);margin-top:2px}
+.stat.green .val{color:var(--success)}
+.stat.yellow .val{color:var(--warning)}
+.stat.red .val{color:var(--danger)}
+.stat.blue .val{color:var(--info)}
+.form-group{margin:8px 0}
+.form-group label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:3px;font-weight:500}
+.form-group input,.form-group select{width:100%;background:#0a0a0f;border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-size:13px;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--primary)}
+.form-row{display:flex;gap:8px;flex-wrap:wrap}
+.form-row .form-group{flex:1;min-width:100px}
+.btn{padding:7px 14px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s}
+.btn:hover{opacity:.85}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-warning{background:var(--warning);color:#000}
+.btn-sm{padding:4px 10px;font-size:11px}
+.toggle-wrap{display:flex;align-items:center;gap:8px;margin:6px 0}
+.toggle{position:relative;width:36px;height:20px;cursor:pointer}
+.toggle input{display:none}
+.toggle .slider{position:absolute;inset:0;background:#333;border-radius:10px;transition:.3s}
+.toggle .slider:before{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.3s}
+.toggle input:checked+.slider{background:var(--primary)}
+.toggle input:checked+.slider:before{transform:translateX(16px)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+.badge.on{background:rgba(16,185,129,0.2);color:var(--success)}
+.badge.off{background:rgba(239,68,68,0.2);color:var(--danger)}
+.badge.warn{background:rgba(245,158,11,0.2);color:var(--warning)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}
+th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--text-muted);font-weight:600;font-size:11px;text-transform:uppercase}
+.cam-status{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.cam-status.on{background:var(--success)}
+.cam-status.off{background:var(--text-muted)}
+.cam-actions{display:flex;gap:4px}
+.tab-bar{display:flex;gap:2px;margin-bottom:10px;border-bottom:1px solid var(--border)}
+.tab{padding:6px 14px;font-size:12px;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;color:var(--text-muted);transition:all .2s}
+.tab:hover{color:var(--text);background:#1a1a2e}
+.tab.active{color:var(--text);border-color:var(--border);background:var(--card)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+#toast{position:fixed;bottom:20px;right:20px;padding:10px 18px;border-radius:8px;font-size:13px;z-index:1000;opacity:0;transition:opacity .3s;max-width:350px}
+#toast.show{opacity:1}
+#toast.success{background:rgba(16,185,129,0.9);color:#fff}
+#toast.error{background:rgba(239,68,68,0.9);color:#fff}
+#toast.info{background:rgba(99,102,241,0.9);color:#fff}
+.status-bar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.status-item{font-size:11px;color:var(--text-muted)}
+.status-item strong{color:var(--text)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛡️ Smart Vision <small>Painel de Configuração</small></h1>
+  <div class="nav">
+    <a href="/" class="on">📷 Câmera</a>
+    <a href="/config" class="active">⚙️ Config</a>
+    <a href="/archive">📁 Arquivo</a>
+    <a href="/manage">👤 Faces</a>
+  </div>
+</header>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Status Bar -->
+<div class="card full" style="padding:8px 14px">
+  <div class="status-bar" id="statusBar">
+    <span class="status-item">🖥 <strong id="sHostname">-</strong></span>
+    <span class="status-item">🌡️ <strong id="sTemp">-</strong></span>
+    <span class="status-item">💾 RAM: <strong id="sRam">-</strong></span>
+    <span class="status-item">💿 Disco: <strong id="sDisk">-</strong></span>
+    <span class="status-item">🕐 <strong id="sUptime">-</strong></span>
+    <span class="status-item" id="sServices"></span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tab-bar">
+  <div class="tab active" data-tab="stream">📡 Stream</div>
+  <div class="tab" data-tab="detection">🧠 Detecção</div>
+  <div class="tab" data-tab="cameras">📹 Câmeras IP</div>
+  <div class="tab" data-tab="analytics">📊 Analytics ONVIF</div>
+  <div class="tab" data-tab="system">🖧 Sistema</div>
+</div>
+
+<!-- ==================== TAB: STREAM ==================== -->
+<div class="tab-content active" id="tab-stream">
+<div class="grid">
+  <div class="card">
+    <h2>📡 Fonte de Vídeo</h2>
+    <div class="form-group">
+      <label>Modo de captura</label>
+      <select id="streamMode">
+        <option value="local">📷 Câmera USB Local</option>
+        <option value="external">🟠 Stream WiFi (Pi Zero)</option>
+        <option value="rtsp">🌐 Câmera RTSP/IP</option>
+      </select>
+    </div>
+    <div class="form-group" id="externalUrlGroup">
+      <label>URL do Stream Externo (MJPEG)</label>
+      <input id="externalUrl" placeholder="http://192.168.0.38:8080/stream">
+    </div>
+    <div class="form-group" id="rtspUrlGroup" style="display:none">
+      <label>URL RTSP da Câmera IP</label>
+      <input id="rtspUrl" placeholder="rtsp://user:pass@192.168.1.100:554/stream1">
+    </div>
+    <div class="form-group">
+      <label>Resolução</label>
+      <select id="resolution">
+        <option value="640x480">640×480</option>
+        <option value="320x240">320×240 (mais rápido)</option>
+        <option value="1280x720">1280×720 (HD)</option>
+      </select>
+    </div>
+    <div class="toggle-wrap">
+      <label class="toggle"><input type="checkbox" id="skipDetect"><span class="slider"></span></label>
+      <span style="font-size:13px">⏩ Só Reconhecer (pular detecção local)</span>
+    </div>
+    <button class="btn btn-primary" onclick="saveStream()">💾 Salvar Configuração</button>
+  </div>
+
+  <div class="card">
+    <h2>📊 Status do Stream</h2>
+    <div class="stat-row">
+      <div class="stat green"><div class="val" id="sFps">-</div><div class="lbl">FPS</div></div>
+      <div class="stat blue"><div class="val" id="sFaces">-</div><div class="lbl">Faces Detectadas</div></div>
+      <div class="stat" id="sStreamStatus"><div class="val">⚪</div><div class="lbl">Status</div></div>
+    </div>
+    <div style="margin-top:8px">
+      <button class="btn btn-success btn-sm" onclick="applyStream('local')">📷 USB Local</button>
+      <button class="btn btn-warning btn-sm" onclick="applyStream('external')">🟠 Pi Zero WiFi</button>
+      <button class="btn btn-info btn-sm" onclick="applyStream('custom')">📹 Personalizado</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ==================== TAB: DETECÇÃO ==================== -->
+<div class="tab-content" id="tab-detection">
+<div class="grid">
+  <div class="card">
+    <h2>🧠 Parâmetros de Detecção</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Método de detecção</label>
+        <select id="detectMethod">
+          <option value="haar">Haar Cascade (rápido)</option>
+          <option value="retinaface">RetinaFace NPU (preciso)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Intervalo (frames)</label>
+        <input id="detectInterval" type="number" min="1" max="20">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tamanho mínimo da face (px)</label>
+        <input id="minFaceSize" type="number" min="20" max="200">
+      </div>
+      <div class="form-group">
+        <label>Similaridade mínima</label>
+        <input id="similarityThreshold" type="number" step="0.05" min="0.1" max="0.99">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Margem da face (%)</label>
+        <input id="faceMargin" type="number" step="0.05" min="0.0" max="0.5">
+      </div>
+      <div class="form-group">
+        <label>Cooldown (segundos)</label>
+        <input id="cooldown" type="number" min="1" max="30">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Max logs</label>
+        <input id="maxLog" type="number" min="10" max="500">
+      </div>
+      <div class="form-group">
+        <label>Cooldown log (s)</label>
+        <input id="logCooldown" type="number" min="1" max="30">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveDetection()">💾 Salvar</button>
+  </div>
+
+  <div class="card">
+    <h2>📊 Banco de Faces</h2>
+    <div class="stat-row">
+      <div class="stat green"><div class="val" id="sDbFaces">-</div><div class="lbl">Faces</div></div>
+      <div class="stat blue"><div class="val" id="sDbDetections">-</div><div class="lbl">Detecções</div></div>
+      <div class="stat yellow"><div class="val" id="sDbSize">-</div><div class="lbl">Tamanho</div></div>
+    </div>
+    <div style="margin-top:8px;font-size:12px;color:var(--text-muted)" id="sDbPath"></div>
+    <div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">
+      <button class="btn btn-success btn-sm" onclick="location.href='/manage'">👤 Gerenciar Faces</button>
+      <button class="btn btn-danger btn-sm" onclick="location.href='/archive'">📁 Ver Detecções</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ==================== TAB: CÂMERAS IP ==================== -->
+<div class="tab-content" id="tab-cameras">
+<div class="card full">
+  <h2>📹 Câmeras IP / RTSP</h2>
+  <div style="margin-bottom:8px">
+    <button class="btn btn-success btn-sm" onclick="addCamera()">➕ Adicionar Câmera</button>
+    <button class="btn btn-primary btn-sm" onclick="testCameras()">🔄 Testar Conexões</button>
+  </div>
+  <table>
+    <thead><tr><th>ID</th><th>Nome</th><th>RTSP URL</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody id="camerasTable"></tbody>
+  </table>
+</div>
+
+<!-- Modal para editar câmera -->
+<div id="cameraModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;justify-content:center;align-items:center">
+<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;max-width:450px;width:90%">
+  <h3 style="margin-bottom:12px" id="modalTitle">➕ Adicionar Câmera</h3>
+  <input type="hidden" id="camEditId">
+  <div class="form-group"><label>Nome</label><input id="camName" placeholder="Ex: Entrada Principal"></div>
+  <div class="form-group"><label>URL RTSP</label><input id="camRtsp" placeholder="rtsp://user:pass@192.168.1.100:554/stream1"></div>
+  <div class="toggle-wrap">
+    <label class="toggle"><input type="checkbox" id="camEnabled"><span class="slider"></span></label>
+    <span style="font-size:13px">Ativa</span>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:6px">
+    <button class="btn btn-primary" onclick="saveCamera()">💾 Salvar</button>
+    <button class="btn btn-danger" onclick="closeCameraModal()">✕ Cancelar</button>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ==================== TAB: ANALYTICS ==================== -->
+<div class="tab-content" id="tab-analytics">
+<div class="grid">
+  <div class="card">
+    <h2>📊 Analytics ONVIF</h2>
+    <div class="toggle-wrap">
+      <label class="toggle"><input type="checkbox" id="analyticsEnabled"><span class="slider"></span></label>
+      <span style="font-size:13px">🟢 Serviço de Analytics Ativo</span>
+    </div>
+    <div class="form-group">
+      <label>Porta do servidor ONVIF</label>
+      <input id="analyticsPort" type="number" min="1024" max="65535">
+    </div>
+    <div class="form-group">
+      <label>Cooldown entre eventos (segundos)</label>
+      <input id="eventCooldown" type="number" min="1" max="300">
+    </div>
+    <button class="btn btn-primary" onclick="saveAnalytics()">💾 Salvar</button>
+    <button class="btn btn-success btn-sm" style="margin-top:6px" onclick="restartAnalytics()">🔄 Reiniciar Serviço</button>
+  </div>
+
+  <div class="card">
+    <h2>📋 Últimos Eventos</h2>
+    <div style="font-size:12px;max-height:300px;overflow-y:auto" id="eventsList">
+      <p style="color:var(--text-muted)">Carregando...</p>
+    </div>
+    <div style="margin-top:6px">
+      <span class="badge" id="eventsCount">0 eventos</span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ==================== TAB: SISTEMA ==================== -->
+<div class="tab-content" id="tab-system">
+<div class="grid">
+  <div class="card">
+    <h2>🖧 Informações do Sistema</h2>
+    <table>
+      <tr><th>Hostname</th><td id="sysHostname">-</td></tr>
+      <tr><th>IP</th><td id="sysIp">-</td></tr>
+      <tr><th>Temperatura CPU</th><td id="sysTemp">-</td></tr>
+      <tr><th>Uptime</th><td id="sysUptime">-</td></tr>
+      <tr><th>Memória</th><td id="sysMem">-</td></tr>
+      <tr><th>Disco</th><td id="sysDisk">-</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>🧠 Modelos NPU</h2>
+    <table>
+      <thead><tr><th>Modelo</th><th>Tamanho</th></tr></thead>
+      <tbody id="npuModels"></tbody>
+    </table>
+  </div>
+
+  <div class="card full">
+    <h2>⚙️ Serviços</h2>
+    <table>
+      <thead><tr><th>Serviço</th><th>Status</th><th>Ação</th></tr></thead>
+      <tbody id="servicesTable"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<script>
+// ==================== ESTADO GLOBAL ====================
+var currentConfig = null;
+var currentCameras = [];
+var refreshInterval = null;
+
+// ==================== TOAST ====================
+function showToast(msg, type) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    setTimeout(function(){ t.className = ''; }, 3000);
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+        document.querySelectorAll('.tab-content').forEach(function(tc) { tc.classList.remove('active'); });
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+});
+
+// ==================== CARREGAR CONFIG ====================
+function loadConfig() {
+    fetch('/api/config')
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            currentConfig = d.config;
+            currentCameras = d.cameras || [];
+            fillForm(d.config);
+            updateStatus(d.status);
+            updateCamerasTable();
+            updateServices(d.status.services);
+            updateNpuModels(d.status.npumodels);
+            updateFaceDb(d.status.face_db);
+            updateSystemInfo(d.status);
+        })
+        .catch(function() { showToast('Erro ao carregar configuração', 'error'); });
+}
+
+function fillForm(cfg) {
+    // Stream
+    document.getElementById('streamMode').value = cfg.stream.mode || 'local';
+    document.getElementById('externalUrl').value = cfg.stream.external_url || '';
+    document.getElementById('skipDetect').checked = cfg.stream.skip_detection || false;
+    toggleStreamFields(cfg.stream.mode || 'local');
+
+    // Detecção
+    document.getElementById('detectMethod').value = cfg.detection.method || 'haar';
+    document.getElementById('detectInterval').value = cfg.detection.interval || 4;
+    document.getElementById('minFaceSize').value = cfg.detection.min_face_size || 60;
+    document.getElementById('similarityThreshold').value = cfg.detection.similarity_threshold || 0.65;
+    document.getElementById('faceMargin').value = cfg.detection.face_margin || 0.20;
+    document.getElementById('cooldown').value = cfg.detection.cooldown_seconds || 3;
+    document.getElementById('maxLog').value = cfg.detection.max_log_entries || 100;
+    document.getElementById('logCooldown').value = cfg.detection.log_cooldown || 5;
+
+    // Analytics
+    document.getElementById('analyticsEnabled').checked = cfg.analytics.enabled || false;
+    document.getElementById('analyticsPort').value = cfg.analytics.port || 8081;
+    document.getElementById('eventCooldown').value = cfg.analytics.event_cooldown || 10;
+
+    // Resolução
+    var res = (cfg.camera_local.width || 640) + 'x' + (cfg.camera_local.height || 480);
+    document.getElementById('resolution').value = res;
+}
+
+function toggleStreamFields(mode) {
+    document.getElementById('externalUrlGroup').style.display = mode === 'external' ? 'block' : 'none';
+    document.getElementById('rtspUrlGroup').style.display = mode === 'rtsp' ? 'block' : 'none';
+}
+
+document.getElementById('streamMode').addEventListener('change', function() {
+    toggleStreamFields(this.value);
+});
+
+// ==================== ATUALIZAR STATUS ====================
+function updateStatus(status) {
+    if (!status) return;
+    document.getElementById('sHostname').textContent = status.hostname || '-';
+    document.getElementById('sTemp').textContent = status.cpu_temp || '-';
+    document.getElementById('sUptime').textContent = status.uptime || '-';
+
+    if (status.memory) {
+        document.getElementById('sRam').textContent = status.memory.used_mb + 'MB / ' + status.memory.total_mb + 'MB (' + status.memory.percent + '%)';
+    }
+    if (status.disk) {
+        document.getElementById('sDisk').textContent = (status.disk.used_mb/1024).toFixed(1) + 'GB / ' + (status.disk.total_mb/1024).toFixed(1) + 'GB (' + status.disk.percent + '%)';
+    }
+
+    // Serviços
+    var svcHtml = '';
+    if (status.services) {
+        for (var name in status.services) {
+            var s = status.services[name];
+            var dot = s === 'active' ? '🟢' : s === 'inactive' ? '⚪' : '🔴';
+            svcHtml += '<span class="status-item">' + dot + ' <strong>' + name + '</strong>: ' + s + '</span>';
+        }
+    }
+    document.getElementById('sServices').innerHTML = svcHtml;
+}
+
+function updateCamerasTable() {
+    var html = '';
+    if (!currentCameras || currentCameras.length === 0) {
+        html = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma câmera configurada</td></tr>';
+    } else {
+        currentCameras.forEach(function(cam) {
+            var dot = cam.enabled ? '🟢' : '⚪';
+            html += '<tr><td>' + cam.id + '</td><td>' + cam.name + '</td><td style="font-family:monospace;font-size:11px;max-width:250px;overflow:hidden;text-overflow:ellipsis">' + cam.rtsp + '</td>' +
+                '<td>' + dot + '</td>' +
+                '<td class="cam-actions">' +
+                '<button class="btn btn-sm btn-primary" onclick="editCamera(' + cam.id + ')">✏️</button>' +
+                '<button class="btn btn-sm btn-danger" onclick="deleteCamera(' + cam.id + ')">🗑</button>' +
+                '</td></tr>';
+        });
+    }
+    document.getElementById('camerasTable').innerHTML = html;
+}
+
+function updateServices(services) {
+    var html = '';
+    if (!services) { document.getElementById('servicesTable').innerHTML = '<tr><td colspan="3" style="color:var(--text-muted)">N/A</td></tr>'; return; }
+    for (var name in services) {
+        var s = services[name];
+        var dot = s === 'active' ? '🟢' : s === 'inactive' ? '⚪' : '🔴';
+        var icons = { 'face-recognition': '🧠', 'face-analytics': '📊', 'camera-stream': '📡', 'face-detection': '👤' };
+        html += '<tr><td>' + (icons[name] || '⚙️') + ' ' + name + '</td><td><span class="badge ' + (s==='active'?'on':s==='inactive'?'off':'warn') + '">' + s + '</span></td>' +
+            '<td><button class="btn btn-sm ' + (s==='active'?'btn-warning':'btn-success') + '" onclick="toggleService(\'' + name + '\')">' + (s==='active'?'⏹ Parar':'▶️ Iniciar') + '</button></td></tr>';
+    }
+    document.getElementById('servicesTable').innerHTML = html;
+}
+
+function updateNpuModels(models) {
+    var html = '';
+    if (models && models.length > 0) {
+        models.forEach(function(m) { html += '<tr><td>' + m.name + '</td><td>' + m.size_mb + ' MB</td></tr>'; });
+    } else { html = '<tr><td colspan="2" style="color:var(--text-muted)">Nenhum modelo RKNN encontrado</td></tr>'; }
+    document.getElementById('npuModels').innerHTML = html;
+}
+
+function updateFaceDb(db) {
+    if (!db) return;
+    document.getElementById('sDbFaces').textContent = db.faces || 0;
+    document.getElementById('sDbDetections').textContent = db.detections || 0;
+    document.getElementById('sDbSize').textContent = (db.size_mb || 0) + ' MB';
+    document.getElementById('sDbPath').textContent = '📁 ' + (db.path || '');
+}
+
+function updateSystemInfo(status) {
+    if (!status) return;
+    document.getElementById('sysHostname').textContent = status.hostname || '-';
+    document.getElementById('sysIp').textContent = (status.network && status.network.ip) || '-';
+    document.getElementById('sysTemp').textContent = status.cpu_temp || '-';
+    document.getElementById('sysUptime').textContent = status.uptime || '-';
+    if (status.memory) {
+        document.getElementById('sysMem').textContent = status.memory.used_mb + ' MB / ' + status.memory.total_mb + ' MB (' + status.memory.percent + '%)';
+    }
+    if (status.disk) {
+        document.getElementById('sysDisk').textContent = (status.disk.used_mb/1024).toFixed(1) + ' GB / ' + (status.disk.total_mb/1024).toFixed(1) + ' GB (' + status.disk.percent + '%)';
+    }
+}
+
+// ==================== SALVAR CONFIG ====================
+function saveStream() {
+    var data = {
+        stream: {
+            mode: document.getElementById('streamMode').value,
+            external_url: document.getElementById('externalUrl').value,
+            skip_detection: document.getElementById('skipDetect').checked
+        },
+        camera_local: {
+            width: parseInt(document.getElementById('resolution').value.split('x')[0]),
+            height: parseInt(document.getElementById('resolution').value.split('x')[1])
+        }
+    };
+    fetch('/api/config/save', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        showToast(d.message || 'Configuração salva!', 'success');
+        // Aplicar imediatamente
+        if (data.stream.mode === 'local') applyStream('local');
+        else if (data.stream.mode === 'external') applyStream('external');
+    }).catch(function() { showToast('Erro ao salvar', 'error'); });
+}
+
+function saveDetection() {
+    var data = {
+        detection: {
+            method: document.getElementById('detectMethod').value,
+            interval: parseInt(document.getElementById('detectInterval').value),
+            min_face_size: parseInt(document.getElementById('minFaceSize').value),
+            similarity_threshold: parseFloat(document.getElementById('similarityThreshold').value),
+            face_margin: parseFloat(document.getElementById('faceMargin').value),
+            cooldown_seconds: parseInt(document.getElementById('cooldown').value),
+            max_log_entries: parseInt(document.getElementById('maxLog').value),
+            log_cooldown: parseInt(document.getElementById('logCooldown').value)
+        }
+    };
+    fetch('/api/config/save', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        showToast(d.message || 'Configuração salva!', 'success');
+    }).catch(function() { showToast('Erro ao salvar', 'error'); });
+}
+
+function saveAnalytics() {
+    var data = {
+        analytics: {
+            enabled: document.getElementById('analyticsEnabled').checked,
+            port: parseInt(document.getElementById('analyticsPort').value),
+            event_cooldown: parseInt(document.getElementById('eventCooldown').value)
+        }
+    };
+    fetch('/api/config/save', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(function(r) { return r.json(); }).then(function(d) {
+        showToast(d.message || 'Configuração salva!', 'success');
+    }).catch(function() { showToast('Erro ao salvar', 'error'); });
+}
+
+// ==================== AÇÕES DE STREAM ====================
+function applyStream(type) {
+    var url = '';
+    if (type === 'local') {
+        fetch('/api/stream/config', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({use_external: false})
+        }).then(function(r) { return r.json(); }).then(function(d) {
+            showToast('✅ Stream local ativado', 'success');
+            document.getElementById('streamMode').value = 'local';
+        });
+    } else if (type === 'external') {
+        url = document.getElementById('externalUrl').value || 'http://192.168.0.38:8080/stream';
+        fetch('/api/stream/config', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({use_external: true, url: url})
+        }).then(function(r) { return r.json(); }).then(function(d) {
+            showToast('🟠 Stream WiFi ativado', 'success');
+            document.getElementById('streamMode').value = 'external';
+        });
+    } else if (type === 'custom') {
+        var customUrl = prompt('Digite a URL do stream MJPEG:');
+        if (!customUrl) return;
+        fetch('/api/stream/config', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({use_external: true, url: customUrl})
+        }).then(function(r) { return r.json(); }).then(function(d) {
+            showToast('📹 Stream personalizado ativado', 'success');
+        });
+    }
+}
+

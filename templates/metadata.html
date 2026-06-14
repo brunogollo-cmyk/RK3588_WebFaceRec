@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="pt"><head><meta charset="UTF-8"><title>Metadata - Smart Vision</title>
+<style>:root{--bg:#09090b;--card:#18181b;--border:#27272a;--text:#f4f4f5;--text-muted:#a1a1aa;--primary:#6366f1;--success:#10b981;--lpr:#f59e0b}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;padding:20px}
+header{max-width:1000px;margin:0 auto 16px;border-bottom:1px solid var(--border);padding-bottom:12px;display:flex;justify-content:space-between}
+h1{font-size:18px}a{color:var(--primary);text-decoration:none;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:1000px;margin:0 auto 16px}
+.stat{background:var(--card);border:1px solid var(--border);padding:16px;text-align:center;border-radius:8px}
+.stat .v{font-size:28px;font-weight:700}.stat .l{font-size:11px;color:var(--text-muted);text-transform:uppercase}
+.tabs{display:flex;gap:8px;max-width:1000px;margin:0 auto 12px}.tabs button{padding:8px 16px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);border-radius:6px;cursor:pointer;font-size:13px}
+.tabs button.active{background:var(--primary);color:#fff}
+table{max-width:1000px;margin:0 auto;width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+th{text-align:left;padding:10px 14px;font-size:11px;color:var(--text-muted);text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:8px 14px;font-size:13px;border-bottom:1px solid var(--border)}.plate{font-family:monospace;font-weight:700;color:var(--lpr);letter-spacing:2px}
+</style></head><body><header><a href="/">← Back</a><h1>📊 Metadata</h1></header>
+<div class="stats"><div class="stat"><div class="v" id="sTotal">-</div><div class="l">Detections</div></div>
+<div class="stat"><div class="v" id="sKnown" style="color:var(--success)">-</div><div class="l">Recognized</div></div>
+<div class="stat"><div class="v" id="sUnknown">-</div><div class="l">Unknown</div></div>
+<div class="stat"><div class="v" id="sFaces">-</div><div class="l">Faces DB</div></div>
+<div class="stat"><div class="v" id="sPlates" style="color:var(--lpr)">-</div><div class="l">Plates</div></div></div>
+<div class="tabs"><button class="active" onclick="st('faces')">👤 Faces</button><button onclick="st('plates')">🚗 Plates</button></div>
+<table id="tbl"><tr><td>Loading...</td></tr></table>
+<script>
+var tab2='faces';
+function st(t){tab2=t;document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('active',(i==0&&t=='faces')||(i==1&&t=='plates')));load2()}
+function load2(){
+ fetch('/api/detections/all?type=all&page=1&per_page=1000').then(r=>r.json()).then(d=>{
+  document.getElementById('sTotal').textContent=d.total;document.getElementById('sKnown').textContent=d.detections.filter(e=>e.name!='Desconhecido').length;document.getElementById('sUnknown').textContent=d.detections.filter(e=>e.name=='Desconhecido').length;
+  var h='<tr><th>Time</th><th>Name</th><th>Match</th></tr>';
+  d.detections.slice(0,100).forEach(e=>{h+='<tr><td>'+e.time+'</td><td style="color:'+(e.name!='Desconhecido'?'var(--success)':'var(--text-muted)')+'">'+e.name+'</td><td>'+e.sim+'%</td></tr>'});
+  if(tab2=='faces')document.getElementById('tbl').innerHTML=h});
+ fetch('/api/faces').then(r=>r.json()).then(d=>{document.getElementById('sFaces').textContent=d.length});
+ fetch('/api/plates/history').then(r=>r.json()).then(d=>{
+  document.getElementById('sPlates').textContent=d.length;
+  var h='<tr><th>Time</th><th>Plate</th><th>Vehicle</th><th>Score</th><th>Brand</th><th>Model</th><th>Owner</th><th>Color</th></tr>';
+  d.slice(0,100).forEach(p=>{h+='<tr><td>'+p.time+'</td><td class="plate">'+p.plate+'</td><td>'+p.vehicle+'</td><td>'+p.score+'%</td><td>'+(p.marca||'-')+'</td><td>'+(p.modelo||'-')+'</td><td>'+(p.dono||'-')+'</td><td>'+(p.cor||'-')+'</td></tr>'});
+  if(tab2=='plates')document.getElementById('tbl').innerHTML=h})}
+st('faces');
+</script></body></html>
