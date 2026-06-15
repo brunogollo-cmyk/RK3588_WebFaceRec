@@ -22,9 +22,9 @@ from scipy.spatial.distance import cosine
 
 # ================= CONFIGURACOES =================
 CAMERAS = [
-    {"id": 1, "rtsp": "rtsp://admin:123456@192.168.1.100:554/ch1", "name": "Camera 100 4K", "enabled": True, "fps": 2, "resize": 640},
-    {"id": 2, "rtsp": "rtsp://admin:123456@192.168.1.110:554/h264", "name": "Camera 110", "enabled": True, "fps": 2, "resize": 640},
-    {"id": 3, "rtsp": "rtsp://admin:123456@192.168.1.112:554/h264", "name": "Camera 112", "enabled": True, "fps": 2, "resize": 640},
+    {"id": 1, "rtsp": "rtsp://admin:123456@192.168.1.110:554/h264", "name": "Camera 110", "enabled": True, "fps": 2, "resize": 640},
+    {"id": 2, "rtsp": "rtsp://admin:123456@192.168.1.100:554/ch1", "name": "DVR Channel 1", "enabled": True, "fps": 2, "resize": 640},
+    {"id": 3, "rtsp": "rtsp://admin:123456@192.168.1.100:554/ch3", "name": "DVR Channel 3", "enabled": True, "fps": 2, "resize": 640},
 ]
 
 SIMILARITY_THRESHOLD = 0.55
