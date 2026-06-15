@@ -231,6 +231,21 @@ class FaceHandler(BaseHTTPRequestHandler):
             cfg = ConfigManager()
             cfg.load()
             self.serve_json(cfg.get_all())
+        elif path == '/archive':
+            try:
+                with open('./templates/archive.html') as f:
+                    html = f.read()
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.end_headers()
+                self.wfile.write(html.encode())
+            except:
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html')
+                self.end_headers()
+                self.wfile.write(b'<html><body><h1>Arquivo</h1></body></html>')
+        elif path == '/api/detections/all':
+            self.serve_detections_page()
         else:
             self.send_response(404)
             self.end_headers()
@@ -973,7 +988,23 @@ def main():
     
     print("\n📷 Inicializando camera USB...")
     cap = None
-    if not USE_EXTERNAL_STREAM:
+    cap = None
+    cap_is_rtsp = False
+    
+    if USE_EXTERNAL_STREAM:
+        url = EXTERNAL_STREAM_URL
+        if url.startswith('rtsp://') or url.startswith('rtmp://'):
+            print(f"[i] Conectando RTSP: {url}")
+            cap = cv2.VideoCapture(url)
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            if cap.isOpened():
+                cap_is_rtsp = True
+                print(f"[i] RTSP conectado!")
+            else:
+                print(f"[i] RTSP falhou, tentando como MJPEG...")
+        else:
+            print(f"[i] Usando stream MJPEG: {url}")
+    else:
         for attempt in range(10):
             cap = cv2.VideoCapture(CAMERA_INDEX)
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_WIDTH)
@@ -990,20 +1021,22 @@ def main():
             time.sleep(2)
         
         if not cap or not cap.isOpened():
-            print("⚠️ Camera USB indisponivel. Mude para stream externo via web.")
-    else:
-        print(f"[i] Usando stream externo: {EXTERNAL_STREAM_URL}")
+            print("⚠️ Camera indisponivel.")
     
     fps_counter, fps_time, fps_display = 0, time.time(), 0.0
     frame_count = 0
     
     while True:
-        if USE_EXTERNAL_STREAM:
+        if cap_is_rtsp:
+            ret, frame = cap.read()
+            if not ret:
+                time.sleep(0.1)
+                continue
+        elif USE_EXTERNAL_STREAM:
             frame = get_stream_frame(EXTERNAL_STREAM_URL)
             if frame is None:
                 time.sleep(0.5)
                 continue
-            ret = True
         else:
             if cap is None:
                 time.sleep(1)
