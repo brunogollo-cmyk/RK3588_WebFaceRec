@@ -34,7 +34,7 @@ DB_PATH = '/home/orangepi/faces.db'
 WEB_PORT = 5000
 
 SIMILARITY_THRESHOLD = 0.70
-MIN_FACE_SIZE = (60, 60)
+MIN_FACE_SIZE = (30, 30)  # reduzido para detectar faces menores
 FACE_MARGIN = 0.20
 DETECTION_INTERVAL = 4  # processa deteccao a cada N frames (1/4 da frequencia)
 MAX_LOG_ENTRIES = 100
@@ -261,7 +261,7 @@ class FaceHandler(BaseHTTPRequestHandler):
                     frame = latest_frame.copy() if latest_frame is not None else None
                 if frame is not None:
                     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                    faces = face_cascade.detectMultiScale(gray, 1.1, 5, minSize=MIN_FACE_SIZE)
+                    faces = face_cascade.detectMultiScale(gray, 1.05, 3, minSize=MIN_FACE_SIZE)  # mais sensivel
                     if len(faces) > 0:
                         x, y, w, h = max(faces, key=lambda f: f[2]*f[3])
                         emb = get_embedding(frame[y:y+h, x:x+w])
